@@ -1,0 +1,98 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>BLOODLINE 0.6 — Shkodër</title><style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#8398a0;color:white;font-family:system-ui}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#hud{position:fixed;top:12px;left:12px;background:#101713d9;padding:11px 14px;border:1px solid #ffffff22;border-radius:14px;box-shadow:0 5px 22px #0005}
+#hud b{letter-spacing:2px;font-size:15px}
+small{display:block;color:#d4ded7;font-size:11px}
+#tip{position:fixed;right:12px;top:12px;background:#101713c9;padding:9px 11px;border:1px solid #ffffff22;border-radius:12px;font-size:11px;text-align:right}
+#mission{position:fixed;top:104px;left:12px;background:#101713d9;padding:10px 13px;border:1px solid #ffffff22;border-radius:12px;font-size:12px;max-width:220px}
+#notice{position:fixed;bottom:145px;left:50%;transform:translateX(-50%);background:#101713dc;padding:9px 13px;border:1px solid #ffffff22;border-radius:12px;font-size:12px;white-space:nowrap;max-width:90vw}
+#controls{position:fixed;bottom:20px;left:0;right:0;padding:0 22px;display:flex;justify-content:space-between;align-items:end;pointer-events:none}
+#stick{width:116px;height:116px;border-radius:50%;background:#10171366;border:2px solid #ffffff88;box-shadow:0 4px 18px #0005;pointer-events:auto;touch-action:none;position:relative}
+#knob{position:absolute;width:52px;height:52px;left:30px;top:30px;border-radius:50%;background:#dce8dfd9;border:2px solid #fff;box-shadow:0 3px 10px #0007;pointer-events:none}
+button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none;background:#18271feF;border:1px solid #ffffff99;color:white;border-radius:17px;font-size:12px;font-weight:800}
+#action{width:92px;height:68px;pointer-events:auto;box-shadow:0 4px 18px #0006}
+#cameraHint{position:fixed;right:12px;bottom:112px;color:#ffffffa8;font-size:9px;letter-spacing:.7px;text-shadow:0 1px 4px #000;pointer-events:none}
+@media(min-width:700px){#stick{width:126px;height:126px}#knob{left:35px;top:35px}}
+</style></head><body>
+<div id="hud"><b>BLOODLINE</b><small>SHKODËR • PROTOTIPO 0.6</small><small id="cash">€ 2.500</small><small id="mode">A piedi</small></div><div id="tip">OPEN WORLD • SHKODËR<br>Touch o WASD • E = azione</div><div id="notice">Avvicinati all'auto rossa e premi ENTRA</div>
+<div id="mission">OBIETTIVO<br><b>Raggiungi il punto d’incontro</b><small id="missionState">Missione introduttiva</small></div><div id="controls"><div id="stick"><div id="knob"></div></div><button id="action">ENTRA<br>IN AUTO</button></div><div id="cameraHint">TRASCINA A DESTRA PER GIRARE LA VISUALE</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9eafb5);scene.fog=new THREE.Fog(0x9eafb5,90,300);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdcecff,0x47513d,2.1));scene.add(new THREE.AmbientLight(0xffffff,.32));const sun=new THREE.DirectionalLight(0xffe3bd,3.2);sun.position.set(-42,75,32);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-100;sun.shadow.camera.right=100;sun.shadow.camera.top=100;sun.shadow.camera.bottom=-100;sun.shadow.bias=-.00025;scene.add(sun);
+const M=c=>new THREE.MeshStandardMaterial({color:c,roughness:.85});
+function cube(x,y,z,w,h,d,m){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o}
+cube(0,-.4,0,260,.6,210,M(0x718a62));
+const road=M(0x343b3d),yellow=M(0xe4d6a2);function makeRoad(x,z,w,d){cube(x,-.04,z,w,.12,d,road);if(w>d)for(let a=x-w/2+5;a<x+w/2;a+=10)cube(a,.03,z,4,.02,.14,yellow);else for(let a=z-d/2+5;a<z+d/2;a+=10)cube(x,.03,a,.14,.02,4,yellow)}
+makeRoad(0,0,250,15);makeRoad(0,55,250,13);makeRoad(-48,0,13,210);makeRoad(48,0,13,210);
+let walls=[M(0xb9a58b),M(0xc9bda5),M(0x9eaf9b),M(0xc39b82)],glass=M(0x344d53),dark=M(0x171b1b);
+for(let z=-78;z<=92;z+=34)for(let x=-108;x<=108;x+=32){if((Math.abs(x)<23&&z<20)||(Math.abs(x)<25&&z>40))continue;let w=18+Math.random()*8,d=17+Math.random()*8,h=8+Math.random()*17;cube(x,h/2,z,w,h,d,walls[Math.floor(Math.random()*4)]);cube(x,h+.18,z,w+.2,.35,d+.2,M(0x756d60));for(let yy=2.3;yy<h-1;yy+=3.2)for(let xx=-w/2+2;xx<w/2-1;xx+=4)cube(x+xx,yy,z+d/2+.04,1.3,1.4,.08,glass)}
+for(let i=0;i<45;i++){let x=-118+(i*37)%236,z=-95+(i*61)%190;if(Math.abs(x)<58||Math.abs(z)<9||Math.abs(z-55)<8)continue;let tr=new THREE.Mesh(new THREE.CylinderGeometry(.2,.3,2,7),M(0x59422e));tr.position.set(x,1,z);scene.add(tr);let cr=new THREE.Mesh(new THREE.IcosahedronGeometry(1.5,1),M(0x426d43));cr.position.set(x,3,z);scene.add(cr)}
+
+// BLOODLINE 0.6: sidewalks, street lamps, storefronts and distant city silhouettes.
+const curb=M(0x9b9b8d),lampMat=M(0x252a29),warmLight=new THREE.MeshBasicMaterial({color:0xffd99a});
+for(const z of [9.2,45.5]){cube(0,.02,z,250,.18,1.1,curb);cube(0,.02,z-18,250,.18,.8,curb)}
+for(const x of [-48,48]){cube(x+8,.02,0,1,.18,210,curb);cube(x-8,.02,0,1,.18,210,curb)}
+for(let z=-88;z<100;z+=28)for(let x of [-60,60]){cube(x,.02,z,.35,.12,.35,lampMat);let pole=cube(x,3.1,z,.13,6,.13,lampMat);cube(x,6.1,z,.8,.18,.8,warmLight)}
+for(let i=0;i<18;i++){let x=-115+i*13,z=-112-(i%3)*8,h=12+(i*17%25);cube(x,h/2,z,10,h,9,walls[i%walls.length]);}
+
+const player=new THREE.Group();scene.add(player);let body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.85,4,8),M(0x243d35));body.position.y=1.05;player.add(body);let head=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),M(0xc99d79));head.position.y=1.9;player.add(head);let hair=new THREE.Mesh(new THREE.SphereGeometry(.35,12,8),M(0x171b1b));hair.scale.y=.45;hair.position.y=2.12;player.add(hair);
+const car=new THREE.Group();scene.add(car);let ch=new THREE.Mesh(new THREE.BoxGeometry(2.2,.65,4.1),M(0x922c30));ch.position.y=.75;car.add(ch);let cab=new THREE.Mesh(new THREE.BoxGeometry(1.8,.78,2.1),M(0x344d53));cab.position.set(0,1.42,-.25);car.add(cab);let roof=new THREE.Mesh(new THREE.BoxGeometry(1.82,.12,1.8),M(0x8c252a));roof.position.set(0,1.84,-.25);car.add(roof);let wheels=[];for(let x of [-1.12,1.12])for(let z of [-1.35,1.35]){let w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,16),M(0x171b1b));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);car.add(w);wheels.push(w)}car.position.set(7,0,7);player.position.set(-1,0,4);
+const marker=new THREE.Group();marker.position.set(-12,0,-20);scene.add(marker);
+const ring=new THREE.Mesh(new THREE.TorusGeometry(2.2,.16,8,32),M(0xf0bd42));ring.rotation.x=Math.PI/2;ring.position.y=.15;marker.add(ring);
+const beacon=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,3,8),new THREE.MeshBasicMaterial({color:0xf0bd42}));beacon.position.y=1.7;marker.add(beacon);
+let inCar=false,keys={},touch={x:0,y:0},speed=0,missionDone=false;
+let cameraYaw=0,cameraPitch=.34,stickPointer=null,cameraPointer=null,lastCamX=0,lastCamY=0;
+const stick=document.getElementById('stick'),knob=document.getElementById('knob');
+function resetStick(){touch.x=0;touch.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer){e.preventDefault();moveStick(e)}});
+function moveStick(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy,max=38,len=Math.hypot(dx,dy);if(len>max){dx=dx/len*max;dy=dy/len*max}touch.x=dx/max;touch.y=-dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(e.pointerId===stickPointer)resetStick()});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.38){cameraPointer=e.pointerId;lastCamX=e.clientX;lastCamY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===cameraPointer){const dx=e.clientX-lastCamX,dy=e.clientY-lastCamY;lastCamX=e.clientX;lastCamY=e.clientY;cameraYaw-=dx*.006;cameraPitch=THREE.MathUtils.clamp(cameraPitch+dy*.004,-.05,.85)}});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(ev,e=>{if(e.pointerId===cameraPointer)cameraPointer=null});
+function msg(t){document.getElementById('notice').textContent=t}
+function action(){
+ if(inCar){
+   inCar=false;
+   const side=new THREE.Vector3(2.1,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);
+   player.position.copy(car.position).add(side);
+   player.rotation.y=car.rotation.y;
+   player.visible=true;
+   speed=0;
+   msg('Sei sceso dall’auto.');
+ } else if(player.position.distanceTo(car.position)<4.5){
+   inCar=true; player.visible=false;
+   msg('Sei alla guida! Premi SCENDI per uscire.');
+ } else if(player.position.distanceTo(new THREE.Vector3(-12,0,-20))<5){
+   missionDone=true;
+   document.getElementById('missionState').textContent='Completata • +€ 500';
+   document.getElementById('cash').textContent='€ 3.000';
+   msg('Missione completata! +€ 500 virtuali.');
+ } else msg('Avvicinati all’auto o al punto d’incontro.');
+}
+const actionButton=document.getElementById('action');
+actionButton.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();action();});
+actionButton.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' '].includes(k))e.preventDefault();keys[k]=true;if(k==='e'&&!e.repeat)action()},{passive:false});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const clock=new THREE.Clock();function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.04),f=THREE.MathUtils.clamp((keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+touch.y,-1,1),t=THREE.MathUtils.clamp((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touch.x,-1,1);
+if(inCar){speed+=(f*15-speed*2.1)*dt;speed=THREE.MathUtils.clamp(speed,-7,13);car.rotation.y-=t*dt*(.8+Math.abs(speed)*.045)*Math.sign(speed||1);car.position.x+=Math.sin(car.rotation.y)*speed*dt;car.position.z+=Math.cos(car.rotation.y)*speed*dt;car.position.x=THREE.MathUtils.clamp(car.position.x,-120,120);car.position.z=THREE.MathUtils.clamp(car.position.z,-100,100);wheels.forEach(w=>w.rotation.x+=speed*dt*1.5)}
+else if(Math.abs(f)+Math.abs(t)>.08){
+ let a=Math.atan2(t,f)+cameraYaw;
+ player.rotation.y=THREE.MathUtils.lerp(player.rotation.y,a,1-Math.exp(-12*dt));
+ player.position.x+=Math.sin(a)*5.8*dt;
+ player.position.z+=Math.cos(a)*5.8*dt;
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-120,120);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-100,100);
+}
+marker.visible=!missionDone;marker.rotation.y+=dt*.8;let target=inCar?car.position:player.position,yaw=cameraYaw+(inCar?car.rotation.y:0),dist=inCar?11:9,desired=new THREE.Vector3(target.x-Math.sin(yaw)*Math.cos(cameraPitch)*dist,target.y+3.0+Math.sin(cameraPitch)*dist,target.z-Math.cos(yaw)*Math.cos(cameraPitch)*dist);camera.position.lerp(desired,1-Math.exp(-7*dt));camera.lookAt(target.x,target.y+(inCar?1.2:1.35),target.z);document.getElementById('mode').textContent=inCar?'Alla guida':'A piedi';document.getElementById('action').innerHTML=inCar?'SCENDI':'ENTRA<br>IN AUTO';renderer.render(scene,camera)}loop();
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.target.closest('#stick')||e.target.closest('#action'))e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
