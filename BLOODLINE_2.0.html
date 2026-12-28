@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>BLOODLINE 2.0 — Shkodër Living World</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#9eb9c3;color:#fff;font-family:Inter,system-ui,Arial}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.panel{background:linear-gradient(135deg,#101a1ddd,#18231dcc);border:1px solid #ffffff28;box-shadow:0 10px 35px #0005;backdrop-filter:blur(12px);border-radius:15px}
+#hud{position:fixed;top:12px;left:12px;padding:12px 15px;min-width:160px}
+#hud b{font-size:17px;letter-spacing:3px}#hud small{display:block;color:#cbd7d3;font-size:10px;margin-top:3px;letter-spacing:1px}
+#cash{color:#e9c77e!important;font-size:13px!important;font-weight:800}
+#rightInfo{position:fixed;right:12px;top:12px;padding:10px 13px;text-align:right;font-size:10px;line-height:1.7;color:#d8e2de}
+#location{position:fixed;left:50%;top:14px;transform:translateX(-50%);font-size:10px;letter-spacing:3px;color:#fff;text-shadow:0 2px 8px #0009}
+#toast{position:fixed;left:50%;bottom:165px;transform:translateX(-50%);padding:10px 15px;font-size:11px;white-space:nowrap;max-width:90vw;text-align:center}
+#controls{position:fixed;left:0;right:0;bottom:18px;display:flex;align-items:end;justify-content:space-between;padding:0 22px;pointer-events:none}
+#stick{width:128px;height:128px;border:1.5px solid #ffffff9c;border-radius:50%;background:#111b1b65;box-shadow:inset 0 0 24px #fff1,0 8px 25px #0005;position:relative;pointer-events:auto;touch-action:none}
+#knob{position:absolute;width:54px;height:54px;left:35px;top:35px;border-radius:50%;background:linear-gradient(145deg,#fff,#b9c9c5);border:2px solid #fff;box-shadow:0 4px 14px #0008}
+button{pointer-events:auto;touch-action:none;border:1px solid #ffffffa8;color:#fff;background:linear-gradient(145deg,#263b36f2,#111d1af2);border-radius:18px;font-size:11px;font-weight:900;letter-spacing:1px;box-shadow:0 8px 25px #0006}
+#action{width:112px;height:78px}
+#hint{position:fixed;right:18px;bottom:112px;color:#ffffffb8;font-size:9px;letter-spacing:1px;text-shadow:0 2px 5px #000}
+#mission{position:fixed;left:12px;top:115px;padding:10px 13px;font-size:10px;line-height:1.6;max-width:190px}
+#mission strong{font-size:11px;letter-spacing:1px}
+#worldPanel{position:fixed;right:12px;bottom:160px;padding:9px 12px;font-size:9px;line-height:1.6;letter-spacing:1px}
+#map{position:fixed;right:12px;bottom:12px;width:112px;height:112px;border:1px solid #ffffff99;border-radius:12px;background:#111c;box-shadow:0 5px 18px #0006}
+#timeBtn{position:fixed;right:135px;bottom:24px;padding:12px;font-size:9px}
+@media(max-width:430px){#map{width:92px;height:92px}#timeBtn{right:115px;bottom:20px}}
+@media(max-width:430px){#rightInfo{font-size:9px}#stick{width:116px;height:116px}#knob{left:31px;top:31px}#controls{padding:0 17px}}
+</style></head><body>
+<div id="hud" class="panel"><b>BLOODLINE</b><small>SHKODËR · ALBANIA</small><small>EDIZIONE 2.0</small><small id="cash">€ 2.500</small><small id="mode">ESPLORAZIONE A PIEDI</small></div>
+<div id="rightInfo" class="panel">WORLD BUILD 2.0<br>WASD / JOYSTICK<br>CAMERA TOUCH · E AZIONE</div>
+<div id="location">SHKODËR — QENDËR</div>
+<div id="mission" class="panel"><strong>ESPLORAZIONE LIBERA</strong><br>La città è tua. Cammina, sali in auto e scopri le strade.</div>
+<div id="toast" class="panel">Benvenuto a Shkodër. Avvicinati alla berlina per entrare.</div>
+<div id="controls"><div id="stick"><div id="knob"></div></div><button id="action">ENTRA<br>NELL’AUTO</button></div>
+<div id="hint">TRASCINA PER RUOTARE · AVVICINATI AI LUOGHI</div><div id="worldPanel" class="panel">GIORNO 08:30<br>SHKODËR È VIVA</div><canvas id="map" width="150" height="150"></canvas><button id="timeBtn">CAMBIA ORA</button>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bb8c7);scene.fog=new THREE.FogExp2(0x9bb8c7,.0025);
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.1,900);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
+document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdceeff,0x52604e,1.55));
+const sun=new THREE.DirectionalLight(0xffe2bd,3.2);sun.position.set(-90,130,65);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-150;sun.shadow.camera.right=150;sun.shadow.camera.top=150;sun.shadow.camera.bottom=-150;sun.shadow.bias=-.0002;scene.add(sun);
+const mat=(c,r=.82,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const asphalt=mat(0x30383a),concrete=mat(0xb9b6a9),curb=mat(0x777b75),white=mat(0xe5e0ce),yellow=mat(0xd6b86b),glass=mat(0x253f49,.25,.45),dark=mat(0x171e20),iron=mat(0x303638,.55,.65);
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function box(parent,x,y,z,w,h,d,m,shadow=true){const o=new THREE.Mesh(boxGeo,m);o.position.set(x,y,z);o.scale.set(w,h,d);o.castShadow=shadow;o.receiveShadow=true;parent.add(o);return o}
+function group(parent=scene){const g=new THREE.Group();parent.add(g);return g}
+const ground=box(scene,0,-.55,0,520,.8,420,mat(0x718765));
+const city=group();
+function road(x,z,w,d){box(city,x,-.08,z,w,.16,d,asphalt);if(w>d){for(let a=x-w/2+4;a<x+w/2-2;a+=11)box(city,a,.012,z,4,.025,.16,yellow,false)}else{for(let a=z-d/2+4;a<z+d/2-2;a+=11)box(city,x,.012,a,.16,.025,4,yellow,false)}}
+road(0,0,390,19);road(0,58,390,17);road(-78,0,17,260);road(78,0,17,260);road(0,-75,17,260);road(0,132,17,260);road(-155,58,17,260);road(155,58,17,260);
+for(const z of [-10,10,49,67])box(city,0,.01,z,390,.18,.85,curb);
+for(const x of [-87,-69,69,87])box(city,x,.01,0,.8,.18,260,curb);
+for(const z of [0,58,-75,132])for(let i=-4;i<5;i++){box(city,i*1.9,.025,z+(z===58?8.5:9.5),.85,.035,5.2,white,false)}
+// City blocks: varied Mediterranean/Balkan façades, roofs, window recesses, balconies and shops.
+const facades=[0xcbb99c,0xb6b6a5,0xd4c5ad,0xb99a82,0x9daea7,0xd7d0bf,0xa8a39a,0xc0a78e].map(c=>mat(c));
+const roofM=[mat(0x66594e),mat(0x88796a),mat(0x4f5b5b),mat(0x9a8a76)];
+const windowM=[mat(0x263f4b,.2,.4),mat(0x425d65,.25,.3),mat(0x1b3038,.2,.35)];
+const balconyM=mat(0x454d4a,.6,.4),shopColors=[0x8b3e31,0x2c5960,0x78613c,0x455b45].map(c=>mat(c));
+function building(x,z,w,d,h,seed){
+ const g=group(city),wall=facades[seed%facades.length];
+ box(g,x,h/2,z,w,h,d,wall);box(g,x,h+.18,z,w+.5,.36,d+.5,roofM[seed%4]);
+ // upper floor window grids on front and side
+ const floors=Math.max(1,Math.floor((h-2.5)/3.1));
+ for(let f=0;f<floors;f++){let y=2.1+f*3.1;if(y>h-1.1)continue;
+  const count=Math.max(2,Math.floor(w/3.4));
+  for(let j=0;j<count;j++){let xx=x-w/2+(j+.5)*w/count;
+   box(g,xx,y,z+d/2+.025,1.05,1.35,.07,windowM[(seed+j+f)%3],false);
+   box(g,xx,y+.76,z+d/2+.07,1.18,.11,.14,white,false);
+   if(f>0&&seed%3===0){box(g,xx,y-.83,z+d/2+.38,1.5,.08,.7,concrete,false);for(let k=-1;k<=1;k++)box(g,xx+k*.65,y-.52,z+d/2+.67,.055,.58,.055,balconyM,false);box(g,xx,y-.23,z+d/2+.67,1.35,.05,.05,balconyM,false)}
+  }
+ }
+ // storefronts
+ for(let j=0;j<Math.max(1,Math.floor(w/6));j++){let xx=x-w/2+(j+.5)*w/Math.max(1,Math.floor(w/6));box(g,xx,1.2,z+d/2+.06,Math.min(3,w/3),2.15,.12,glass,false);box(g,xx,2.45,z+d/2+.15,Math.min(3.3,w/3),.35,.22,shopColors[seed%4],false)}
+ // roof details
+ if(seed%2===0){box(g,x+w*.22,h+.65,z,.7,.9,.7,wall);box(g,x-w*.22,h+.45,z,.5,.5,.5,roofM[(seed+1)%4])}
+}
+let seed=0;
+for(let z=-125;z<=185;z+=43)for(let x=-190;x<=190;x+=43){
+ if((Math.abs(z)<17)||(Math.abs(z-58)<16)||(Math.abs(x+78)<15)||(Math.abs(x-78)<15)||(Math.abs(z+75)<15)||(Math.abs(z-132)<15))continue;
+ let w=25+(seed*7%10),d=24+(seed*11%9),h=10+(seed*13%19);
+ building(x,z,w,d,h,seed++);
+}
+// landmark square and clock tower
+const plaza=mat(0xc7bda9);box(city,-118,.03,58,44,.12,42,plaza);
+for(let i=0;i<12;i++){let a=i*Math.PI/6;let tx=-118+Math.cos(a)*15,tz=58+Math.sin(a)*14;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.32,2.4,8),mat(0x60432e));trunk.position.set(tx,1.2,tz);trunk.castShadow=true;city.add(trunk);const crown=new THREE.Mesh(new THREE.SphereGeometry(1.7,10,8),mat(0x47714b));crown.position.set(tx,3,tz);crown.castShadow=true;city.add(crown)}
+const tower=group(city);box(tower,-118,5,58,4,10,4,mat(0xd2c3a5));box(tower,-118,10.4,58,5,.8,5,roofM[1]);box(tower,-118,12.8,58,2.2,4,2.2,mat(0xb7a78b));box(tower,-118,15,58,3.4,.6,3.4,roofM[0]);
+// distant mountains and lake edge, creating a broader horizon
+const mountainMat=mat(0x718c8d),mountainMat2=mat(0x849d9a);
+for(let i=0;i<20;i++){let x=-250+i*26,h=35+(i*17%42);let m=new THREE.Mesh(new THREE.ConeGeometry(28,h,5),i%2?mountainMat:mountainMat2);m.position.set(x,h/2-3,-205-(i%3)*8);m.rotation.y=i*.4;scene.add(m)}
+const lake=box(scene,0,-.18,-245,520,.12,45,mat(0x5f929b,.3,.25),false);
+// lamps with warm emissive heads
+const lampHead=new THREE.MeshStandardMaterial({color:0xffdca0,emissive:0xffbd65,emissiveIntensity:1.1});
+for(let z=-145;z<190;z+=30)for(let x of [-92,92]){let g=group(city);let p=new THREE.Mesh(new THREE.CylinderGeometry(.09,.14,6,8),iron);p.position.set(x,3,z);g.add(p);box(g,x+.7,5.8,z,.08,.08,1.5,iron);let h=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),lampHead);h.position.set(x+.7,5.55,z);g.add(h)}
+// street trees along the boulevards
+for(let z=-140;z<180;z+=17)for(let x of [-100,100]){let tr=new THREE.Mesh(new THREE.CylinderGeometry(.18,.25,2.8,7),mat(0x60442e));tr.position.set(x,1.4,z);tr.castShadow=true;city.add(tr);let crown=new THREE.Mesh(new THREE.IcosahedronGeometry(1.65,1),mat(0x416d48));crown.position.set(x,3.5,z);crown.castShadow=true;city.add(crown)}
+// protagonist: detailed stylized-realistic streetwear model, face, layered clothes and shoes
+const player=group();const skin=mat(0xb77d61),shirt=mat(0x202c31),pants=mat(0x252a2d),shoe=mat(0x111719),hair=mat(0x171717),detail=mat(0x9eaa9f);
+function mesh(parent,geo,m,x,y,z){let o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+mesh(player,new THREE.CapsuleGeometry(.34,.72,6,12),shirt,0,1.25,0);
+mesh(player,new THREE.SphereGeometry(.235,20,16),skin,0,2.05,0);
+mesh(player,new THREE.SphereGeometry(.25,18,12),hair,0,2.19,-.035).scale.set(1,.58,1);
+mesh(player,new THREE.BoxGeometry(.17,.08,.07),hair,.12,2.07,.2);
+for(let s of [-1,1]){let leg=group(player);leg.position.set(s*.17,.83,0);mesh(leg,new THREE.CapsuleGeometry(.14,.52,5,10),pants,0,-.28,0);mesh(leg,new THREE.BoxGeometry(.25,.14,.4),shoe,0,-.62,.08);let arm=group(player);arm.position.set(s*.39,1.52,0);mesh(arm,new THREE.CapsuleGeometry(.11,.53,5,10),shirt,0,-.3,0);mesh(arm,new THREE.SphereGeometry(.11,12,10),skin,0,-.61,.01);if(s===-1)player.userData.leftArm=arm;else player.userData.rightArm=arm;player.userData[s===-1?'leftLeg':'rightLeg']=leg}
+player.position.set(-7,0,29);scene.add(player);
+// premium-looking red sedan with body panels, hood, cabin, bumpers, glass, lights, wheels and rims
+const car=group();const paint=new THREE.MeshStandardMaterial({color:0x851e29,roughness:.25,metalness:.68}),paint2=mat(0x5e1720,.28,.6),rubber=mat(0x111416,.95),rim=new THREE.MeshStandardMaterial({color:0xb9c2c1,metalness:.88,roughness:.2});
+box(car,0,.68,0,2.25,.52,4.7,paint);box(car,0,.99,1.35,2.12,.22,1.35,paint2);box(car,0,1.03,-1.55,2.1,.2,1.05,paint2);
+box(car,0,1.36,-.28,1.82,.83,2.45,glass);box(car,0,1.79,-.25,1.9,.12,2.3,paint);
+box(car,0,.42,2.37,2.18,.22,.18,iron);box(car,0,.42,-2.37,2.18,.22,.18,iron);
+for(let s of [-1,1]){box(car,s*1.02,.83,2.36,.52,.2,.08,lampHead);box(car,s*1.02,.81,-2.36,.48,.18,.08,mat(0xc51f29));box(car,s*1.14,.75,0,.08,.4,3.7,paint2)}
+let wheels=[];for(let x of [-1.12,1.12])for(let z of [-1.52,1.52]){let w=mesh(car,new THREE.CylinderGeometry(.43,.43,.32,24),rubber,x,.47,z);w.rotation.z=Math.PI/2;let hub=mesh(car,new THREE.CylinderGeometry(.25,.25,.34,16),rim,x,.47,z);hub.rotation.z=Math.PI/2;wheels.push(w,hub)}
+car.position.set(8,0,27);scene.add(car);
+const marker=group();marker.position.set(-118,0,58);let ring=new THREE.Mesh(new THREE.TorusGeometry(2,.13,10,40),mat(0xe7bd65));ring.rotation.x=Math.PI/2;ring.position.y=.12;marker.add(ring);scene.add(marker);
+// BLOODLINE 2.0: living streets, a visitable home, activities and time of day.
+const npcMats=[mat(0x344b61),mat(0x79523d),mat(0x5d6651),mat(0x77717d),mat(0x283238)];
+const npcs=[];
+function makeNPC(x,z,i){const g=group();const body=mesh(g,new THREE.CapsuleGeometry(.27,.68,5,10),npcMats[i%npcMats.length],0,1.05,0);mesh(g,new THREE.SphereGeometry(.19,14,12),skin,0,1.72,0);mesh(g,new THREE.SphereGeometry(.2,14,10),hair,0,1.83,-.025).scale.set(1,.55,1);for(let side of [-1,1]){mesh(g,new THREE.CapsuleGeometry(.09,.42,4,8),npcMats[i%npcMats.length],side*.32,.95,0);mesh(g,new THREE.CapsuleGeometry(.11,.43,4,8),pants,side*.13,.38,0)}g.position.set(x,0,z);scene.add(g);npcs.push({g,angle:i*1.7,speed:.45+(i%4)*.12,phase:i});return g}
+for(let i=0;i<18;i++){let a=i*2.399;makeNPC(Math.cos(a)*(22+(i%4)*7),Math.sin(a)*(20+(i%5)*8),i)}
+// Parked and moving local traffic. Vehicles use a shared visual style and simple lane-following AI.
+const traffic=[];const trafficPaint=[0x334b59,0x77736a,0x263b32,0x9a9a91,0x5d3030].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.3,metalness:.55}));
+function trafficCar(x,z,i,dir=1){const g=group();box(g,0,.58,0,1.85,.48,3.8,trafficPaint[i%trafficPaint.length]);box(g,0,.98,-.15,1.55,.58,1.85,glass);for(let side of [-1,1])for(let zz of [-1.2,1.2]){let wh=mesh(g,new THREE.CylinderGeometry(.31,.31,.2,14),rubber,side*.94,.34,zz);wh.rotation.z=Math.PI/2}g.position.set(x,0,z);g.rotation.y=dir===1?0:Math.PI;scene.add(g);traffic.push({g,dir,baseZ:z,phase:i})}
+for(let i=0;i<7;i++)trafficCar(-145+i*45,-9+(i%2)*4,i,1);
+for(let i=0;i<5;i++)trafficCar(90+i*47,66,i+2,-1);
+// A recognizable personal home with an actual interior scene that can be entered.
+const home=group(city);const homeWall=mat(0xcbb99c),homeRoof=mat(0x665044),homeDoor=mat(0x49382e);
+box(home,-31,2.2,30,12,4.4,10,homeWall);box(home,-31,4.55,30,12.4,.35,10.4,homeRoof);box(home,-31,1.25,35.08,1.5,2.5,.13,homeDoor);box(home,-31,3.05,35.15,3.2,.28,.2,shopColors[1]);
+for(let xx of [-34.5,-27.5]){box(home,xx,2.65,35.1,1.45,1.3,.12,glass);box(home,xx,2.65,35.2,.08,1.4,.08,white)}
+const homeMarker=group();homeMarker.position.set(-31,0,37);let hm=new THREE.Mesh(new THREE.TorusGeometry(1.05,.09,8,28),yellow);hm.rotation.x=Math.PI/2;hm.position.y=.12;homeMarker.add(hm);scene.add(homeMarker);
+const interior=group();interior.position.set(470,0,0);scene.add(interior);const roomWall=mat(0xd5c9b5),floorM=mat(0x806e5c),wood=mat(0x634632),fabric=mat(0x64747a);
+box(interior,0,-.12,0,15,.25,13,floorM);box(interior,0,2.1,-6.4,15,4.2,.25,roomWall);box(interior,-7.4,2.1,0,.25,4.2,13,roomWall);box(interior,7.4,2.1,0,.25,4.2,13,roomWall);box(interior,0,4.2,0,15,.2,13,roomWall);
+// Living room
+box(interior,-3,.65,-2,3.8,.8,1.5,fabric);box(interior,-3,1.15,-2.45,3.8,.35,.35,fabric);box(interior,1,.45,-1,2.2,.12,1.2,wood);box(interior,1,1.05,-5.8,2.5,1.4,.15,dark);
+// Kitchen and bedroom furniture
+box(interior,4,.65,3.5,4,.8,1.2,white);box(interior,4,1.15,3.5,4,.15,1.2,wood);box(interior,-3,.45,3.6,3.2,.35,4.2,wood);box(interior,-3,.72,3.6,3.1,.2,4,fabric);box(interior,-3,1.15,5.1,3,.7,.18,white);
+const exitMark=group(interior);exitMark.position.set(0,0,5.5);let exr=new THREE.Mesh(new THREE.TorusGeometry(1,.1,8,28),yellow);exr.rotation.x=Math.PI/2;exr.position.y=.1;exitMark.add(exr);
+// Activity spots around town: café, market and waterfront viewpoint.
+const activities=[{name:'CAFFÈ CENTRALE',x:12,z:15,desc:'Un caffè e una pausa: € 4',cost:4},{name:'MINIMARKET',x:53,z:31,desc:'Acquisto rapido: € 12',cost:12},{name:'LUNGOLAGO',x:0,z:-177,desc:'Panorama sul lago di Shkodër',cost:0}];
+for(let a of activities){let m=group();m.position.set(a.x,0,a.z);let r=new THREE.Mesh(new THREE.TorusGeometry(1.25,.1,8,28),mat(0x7bc5a4));r.rotation.x=Math.PI/2;r.position.y=.13;m.add(r);let p=new THREE.Mesh(new THREE.CylinderGeometry(.08,.08,.7,8),mat(0x7bc5a4));p.position.y=.45;m.add(p);scene.add(m);a.marker=m}
+let insideHome=false,cash=2500,worldHour=8.5;
+function nearestActivity(pos){let best=null,dist=1e9;for(const a of activities){let d=pos.distanceTo(new THREE.Vector3(a.x,0,a.z));if(d<dist){dist=d;best=a}}return dist<5?best:null}
+function nearbyNPC(pos){let best=null,dist=1e9;for(const n of npcs){let d=pos.distanceTo(n.g.position);if(d<dist){dist=d;best=n}}return dist<3.5?best:null}
+function drawMap(){const c=document.getElementById('map'),ctx=c.getContext('2d');ctx.clearRect(0,0,150,150);ctx.fillStyle='#172321';ctx.fillRect(0,0,150,150);ctx.strokeStyle='#77817b';ctx.lineWidth=5;for(let x of [28,75,122]){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,150);ctx.stroke()}for(let y of [28,75,122]){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(150,y);ctx.stroke()}ctx.fillStyle='#d5bd8a';ctx.fillRect(18,90,8,8);ctx.fillStyle='#78c7a3';for(let a of activities){ctx.beginPath();ctx.arc(75+a.x*.34,75+a.z*.34,3,0,Math.PI*2);ctx.fill()}let p=insideHome?new THREE.Vector3(470,0,0):(inCar?car.position:player.position);let mx=THREE.MathUtils.clamp(75+p.x*.34,5,145),my=THREE.MathUtils.clamp(75+p.z*.34,5,145);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(mx,my,4,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#e5c27c';ctx.lineWidth=2;ctx.stroke()}
+// Controls and state
+let inCar=false,keys={},touch={x:0,y:0},speed=0,yaw=0,pitch=.27,stickId=null,camId=null,lastX=0,lastY=0;
+const stick=document.getElementById('stick'),knob=document.getElementById('knob'),action=document.getElementById('action');
+function reset(){touch.x=touch.y=0;knob.style.transform='translate(0,0)';stickId=null}
+function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),max=39,len=Math.hypot(dx,dy);if(len>max){dx*=max/len;dy*=max/len}touch.x=dx/max;touch.y=-dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{e.preventDefault();stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId){e.preventDefault();stickMove(e)}});
+for(let ev of ['pointerup','pointercancel','lostpointercapture'])stick.addEventListener(ev,e=>{if(e.pointerId===stickId)reset()});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.35){camId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)}});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId===camId){let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.0042;pitch=THREE.MathUtils.clamp(pitch+dy*.0028,-.02,.65)}});
+for(let ev of ['pointerup','pointercancel','lostpointercapture'])renderer.domElement.addEventListener(ev,e=>{if(e.pointerId===camId)camId=null});
+function toast(t){document.getElementById('toast').textContent=t}
+function doAction(){
+ if(insideHome){insideHome=false;player.position.set(-31,0,38);player.visible=true;toast('Sei uscito di casa. Shkodër ti aspetta.');document.getElementById('location').textContent='SHKODËR — QUARTIERE';return}
+ if(inCar){inCar=false;let side=new THREE.Vector3(2.5,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),car.rotation.y);player.position.copy(car.position).add(side);player.rotation.y=car.rotation.y;player.visible=true;speed=0;toast('Sei sceso dalla berlina.');return}
+ if(player.position.distanceTo(car.position)<5){inCar=true;player.visible=false;toast('Berlina attivata. Guida liberamente per Shkodër.');return}
+ if(player.position.distanceTo(new THREE.Vector3(-31,0,37))<5){insideHome=true;player.position.set(470,0,2.8);player.rotation.y=Math.PI;player.visible=true;camera.position.set(470,4,13);yaw=0;pitch=.22;document.getElementById('location').textContent='CASA — INTERNI';toast('Sei a casa. Esplora il soggiorno, la cucina e la camera.');return}
+ const act=nearestActivity(player.position);if(act){if(act.cost){if(cash>=act.cost){cash-=act.cost;document.getElementById('cash').textContent='€ '+cash.toLocaleString('it-IT');toast(act.name+': '+act.desc+'. Ti godi la pausa.')}else toast('Non hai abbastanza denaro.')}else toast('Belvedere sul lago: prenditi un momento per esplorare.');return}
+ if(nearbyNPC(player.position)){toast('Un abitante di Shkodër ti saluta: «Mirëdita!»');return}
+ toast('Esplora la città: cerca casa, attività, abitanti e auto.');
+}
+action.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();doAction()});
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();keys[k]=true;if(k==='e'&&!e.repeat)doAction()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const clock=new THREE.Clock(),v=new THREE.Vector3(),look=new THREE.Vector3();
+function loop(){requestAnimationFrame(loop);let dt=Math.min(clock.getDelta(),.035);
+let f=THREE.MathUtils.clamp((keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+touch.y,-1,1);
+let t=THREE.MathUtils.clamp((keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+touch.x,-1,1);
+if(insideHome){if(Math.abs(f)+Math.abs(t)>.07){let a=Math.atan2(t,f)+yaw;player.rotation.y=THREE.MathUtils.lerp(player.rotation.y,a,1-Math.exp(-10*dt));player.position.x+=Math.sin(a)*3.2*dt;player.position.z+=Math.cos(a)*3.2*dt;player.position.x=THREE.MathUtils.clamp(player.position.x,463,477);player.position.z=THREE.MathUtils.clamp(player.position.z,-5.4,5.2)}}
+if(inCar){speed+=(f*23-speed*1.8)*dt;speed=THREE.MathUtils.clamp(speed,-9,24);car.rotation.y+=t*dt*(.72+Math.abs(speed)*.025)*Math.sign(speed||1);car.position.x+=Math.sin(car.rotation.y)*speed*dt;car.position.z+=Math.cos(car.rotation.y)*speed*dt;wheels.forEach(w=>w.rotation.x+=speed*dt*1.8)}
+else if(!insideHome&&Math.abs(f)+Math.abs(t)>.07){let a=Math.atan2(t,f)+yaw;player.rotation.y=THREE.MathUtils.lerp(player.rotation.y,a,1-Math.exp(-13*dt));player.position.x+=Math.sin(a)*6.2*dt;player.position.z+=Math.cos(a)*6.2*dt;let s=Math.sin(performance.now()*.012)*.48;player.userData.leftLeg.rotation.x=s;player.userData.rightLeg.rotation.x=-s;player.userData.leftArm.rotation.x=-s*.65;player.userData.rightArm.rotation.x=s*.65}
+else {for(let k of ['leftLeg','rightLeg','leftArm','rightArm'])player.userData[k].rotation.x*=.78}
+let target=inCar?car.position:player.position,followYaw=yaw+(inCar?car.rotation.y:0),dist=insideHome?8.5:(inCar?13:9.5);
+v.set(target.x-Math.sin(followYaw)*Math.cos(pitch)*dist,target.y+(insideHome?2.8:3.0)+Math.sin(pitch)*dist,target.z-Math.cos(followYaw)*Math.cos(pitch)*dist);
+camera.position.lerp(v,1-Math.exp(-5.8*dt));look.set(target.x,target.y+(inCar?1.2:1.25),target.z);camera.lookAt(look);
+for(const n of npcs){n.angle+=Math.sin(performance.now()*.0003+n.phase)*dt*.18;n.g.position.x+=Math.cos(n.angle)*n.speed*dt;n.g.position.z+=Math.sin(n.angle)*n.speed*dt;if(Math.abs(n.g.position.x)>32||Math.abs(n.g.position.z)>38)n.angle+=Math.PI;n.g.rotation.y=n.angle-Math.PI/2}
+for(const t of traffic){t.g.position.z+=t.dir*dt*5.2;if(t.g.position.z>83)t.g.position.z=-15;if(t.g.position.z< -16)t.g.position.z=83}
+worldHour=(worldHour+dt*.015)%24;let night=worldHour<6||worldHour>19;sun.intensity=night?.45:3.2;scene.background.set(night?0x182638:0x9bb8c7);scene.fog.color.set(night?0x182638:0x9bb8c7);document.getElementById('worldPanel').innerHTML=(String(Math.floor(worldHour)).padStart(2,'0')+':'+String(Math.floor((worldHour%1)*60)).padStart(2,'0'))+' · '+(night?'SERA':'GIORNO')+'<br>SHKODËR È VIVA';
+document.getElementById('mode').textContent=insideHome?'A CASA':(inCar?'ALLA GUIDA':'ESPLORAZIONE A PIEDI');action.innerHTML=insideHome?'ESCI DI CASA':(inCar?'SCENDI<br>DALL’AUTO':'INTERAGISCI');drawMap();
+renderer.render(scene,camera)}
+document.getElementById('timeBtn').addEventListener('pointerdown',e=>{e.preventDefault();worldHour=worldHour<12?20:8;toast(worldHour>12?'È arrivata la sera.':'È mattina a Shkodër.')});
+loop();
+document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});document.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
